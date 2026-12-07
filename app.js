@@ -146,6 +146,8 @@
         <div class="pacts"><button type="button" class="btn" id="cresp">Descargar respaldo</button>
         <label class="btn" style="display:flex;align-items:center;justify-content:center">Cargar respaldo<input type="file" id="cload" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label>
         <button type="button" class="btn del" id="csalir">Cerrar sesión</button></div>
+        <p class="note" style="margin:8px 0 0"><b>Empezar de cero:</b> borra todos los productos, ventas, gastos, cierres de caja, pedidos, fotos y movimientos. El diseño y la configuración de precios se mantienen.</p>
+        <div class="pacts"><button type="button" class="btn del" id="ccero">Borrar todo y empezar de cero</button></div>
         <p class="note" id="cst" style="margin:0" role="status">El respaldo es un archivo con todos tus datos. "Cargar respaldo" sirve para pasar los datos de la app anterior.</p></div>`;
     const ref = $('impbox'); ref ? ref.after(d) : v.append(d);
     $('cmail').textContent = window.prismaUsuario || '';
@@ -160,6 +162,35 @@
         $('cst').textContent = 'Respaldo descargado.';
       } catch (e) { $('cst').textContent = 'No se pudo preparar el respaldo. Revisa la conexión.'; }
     };
+    const cd = document.createElement('dialog'); cd.id = 'cerodlg';
+    cd.innerHTML = `<form style="display:grid;gap:12px"><h3 style="margin:0">¿Borrar todo?</h3>
+      <p style="margin:0">Se borran <b>todos</b> los productos, ventas, gastos, cierres, pedidos, fotos y movimientos, para todos los que usan la app. <b>No se puede deshacer.</b></p>
+      <p class="note" style="margin:0">Si quieres guardar una copia, primero toca "Descargar respaldo".</p>
+      <label>Escribe BORRAR para confirmar<input id="cerotxt" autocomplete="off" autocapitalize="characters" style="height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:17px"></label>
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn" id="cerono">Cancelar</button><button type="submit" class="btn del" id="cerosi" disabled>Borrar todo</button></div></form>`;
+    document.body.append(cd);
+    $('cerotxt').oninput = () => { $('cerosi').disabled = $('cerotxt').value.trim().toUpperCase() !== 'BORRAR'; };
+    $('cerono').onclick = () => cd.close();
+    $('ccero').onclick = () => { $('cerotxt').value = ''; $('cerosi').disabled = true; cd.showModal(); };
+    cd.querySelector('form').addEventListener('submit', async e => {
+      e.preventDefault(); if ($('cerotxt').value.trim().toUpperCase() !== 'BORRAR') return;
+      $('cerosi').disabled = true; $('cerosi').textContent = 'Borrando…';
+      try {
+        let n = 0;
+        for (const c of ['productos', 'ventas', 'gastos', 'cierres', 'movs', 'pedidos', 'fotos']) {
+          const sn = await fdb.collection(c).get({ source: 'server' });
+          const refs = sn.docs.map(d => d.ref);
+          for (let i = 0; i < refs.length; i += 300) { const b = fdb.batch(); refs.slice(i, i + 300).forEach(r => b.delete(r)); await b.commit(); }
+          n += refs.length;
+        }
+        for (const k of ['prisma-cache', 'prisma-outbox', 'prisma-x', 'prisma-items', 'prisma-ventas', 'prisma-fotos', 'prisma-leidas']) try { localStorage.removeItem(k); } catch (x) {}
+        cd.close(); $('cst').textContent = `Listo: se borraron ${n} datos. La app quedó en cero.`;
+        setTimeout(() => location.reload(), 1500);
+      } catch (x) {
+        $('cerosi').textContent = 'Borrar todo'; $('cerosi').disabled = false;
+        cd.close(); $('cst').textContent = 'No se pudo terminar de borrar. Revisa que tengas internet y vuelve a intentar.';
+      }
+    });
     $('cload').addEventListener('change', async e => {
       const f = e.target.files[0]; e.target.value = ''; if (!f) return;
       let j; try { j = JSON.parse(await f.text()); } catch (x) { $('cst').textContent = 'Ese archivo no es un respaldo de Prisma.'; return; }
