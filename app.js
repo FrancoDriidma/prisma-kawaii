@@ -94,7 +94,7 @@
         // Comprueba el permiso; sin internet usa lo guardado en el teléfono.
         await fdb.doc('ajustes/tema').get().catch(e => { if (e && e.code === 'permission-denied') throw e; });
         g.hidden = true; resuelto = true; window.prismaUsuario = u.email || '';
-        listo(fdb); cuenta();
+        listo(fdb); cuenta(); usuario(u);
       } catch (x) {
         g.hidden = false; $('gmsg').textContent = u.email || ''; $('gerr2').textContent = textoError(x);
         $('gin').hidden = true; $('gout').hidden = false;
@@ -105,6 +105,35 @@
   window.claude = {
     use: async n => n === 'downloads' ? downloads : n === 'db' ? dbListo : null
   };
+
+  /* ---------- usuario junto al logo y cerrar sesión ---------- */
+  const salir = () => auth.signOut().then(() => location.reload());
+  function usuario(u) {
+    const mail = u.email || '', nom = mail.split('@')[0] || 'Usuario';
+    const st = document.createElement('style');
+    st.textContent = `.uchip{display:inline-flex;align-items:center;gap:6px;margin-top:4px;min-height:32px;padding:2px 12px 2px 4px;border-radius:99px;border:0;background:rgba(255,255,255,.18);color:var(--headink,#fff);font:inherit;font-size:14px;font-weight:600;cursor:pointer;max-width:100%}
+.uchip i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--mint,#8eeacf);color:#2a1545;font-style:normal;font-weight:700;font-size:14px;flex:none}
+.uchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#udlg .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}`;
+    document.head.append(st);
+    const h1 = document.querySelector('header h1');
+    if (h1 && !$('uchip')) {
+      const b = document.createElement('button'); b.type = 'button'; b.id = 'uchip'; b.className = 'uchip';
+      b.setAttribute('aria-label', 'Cuenta: ' + mail);
+      b.innerHTML = '<i></i><span></span>'; b.querySelector('i').textContent = nom[0].toUpperCase(); b.querySelector('span').textContent = nom;
+      h1.after(b);
+      const d = document.createElement('dialog'); d.id = 'udlg';
+      d.innerHTML = '<form method="dialog" style="display:grid;gap:12px"><h3 style="margin:0">Tu cuenta</h3><p style="margin:0">Entraste como <b></b></p><div class="acts"><button class="btn" value="no">Volver</button><button class="btn del" type="button" id="usalir">Cerrar sesión</button></div></form>';
+      d.querySelector('b').textContent = mail; document.body.append(d);
+      b.onclick = () => d.showModal();
+      $('usalir').onclick = salir;
+    }
+    const nav = document.querySelector('#drawer .dnav, #drawer nav');
+    if (nav && !$('dsalir')) {
+      const x = document.createElement('button'); x.type = 'button'; x.id = 'dsalir'; x.textContent = 'Cerrar sesión (' + nom + ')';
+      x.onclick = salir; nav.append(x);
+    }
+  }
 
   /* ---------- en Personalizar: cuenta, respaldo y traspaso de datos ---------- */
   const COLS = ['productos', 'ventas', 'gastos', 'cierres', 'movs', 'pedidos', 'fotos', 'ajustes'];
@@ -120,7 +149,7 @@
         <p class="note" id="cst" style="margin:0" role="status">El respaldo es un archivo con todos tus datos. "Cargar respaldo" sirve para pasar los datos de la app anterior.</p></div>`;
     const ref = $('impbox'); ref ? ref.after(d) : v.append(d);
     $('cmail').textContent = window.prismaUsuario || '';
-    $('csalir').onclick = () => auth.signOut().then(() => location.reload());
+    $('csalir').onclick = salir;
     $('cresp').onclick = async () => {
       $('cst').textContent = 'Preparando el respaldo…';
       try {
