@@ -1,0 +1,18 @@
+rules_version = '2';
+// Solo las cuentas de esta lista pueden ver y cambiar los datos de la tienda.
+// Cambia los correos por los tuyos (Franco, tu mamá, etc.) y toca "Publicar".
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function permitido() {
+      return request.auth != null
+        && request.auth.token.email.lower() in [
+          'correo-de-franco@gmail.com',
+          'correo-de-la-mama@gmail.com'
+        ];
+    }
+    match /{coleccion}/{id} {
+      allow read, write: if permitido()
+        && coleccion in ['productos', 'ventas', 'gastos', 'cierres', 'movs', 'pedidos', 'fotos', 'ajustes'];
+    }
+  }
+}
