@@ -345,7 +345,7 @@ header{border-top:env(safe-area-inset-top,0px) solid var(--head)}
   </div>
   <div class="fpanel" id="fpanel" hidden>
     <label>Ordenar por<select id="ord">
-      <option value="inv">Mayor inversión</option><option value="nom">Nombre de la A a la Z</option><option value="nomz">Nombre de la Z a la A</option>
+      <option value="nom" selected>Nombre de la A a la Z</option><option value="inv">Mayor inversión</option><option value="nomz">Nombre de la Z a la A</option>
       <option value="pmay">Precio: de mayor a menor</option><option value="pmen">Precio: de menor a mayor</option>
       <option value="cmay">Costo: de mayor a menor</option><option value="cmen">Costo: de menor a mayor</option>
       <option value="stock">Stock: de menos a más</option><option value="stockm">Stock: de más a menos</option></select></label>
@@ -536,7 +536,7 @@ function view(){
   const s={inv:(a,b)=>b.costo*b.comprado-a.costo*a.comprado,nom:nm,nomz:(a,b)=>nm(b,a),
     pmay:(a,b)=>P(b,1)-P(a,1),pmen:(a,b)=>P(a,-1)-P(b,-1),cmay:(a,b)=>b.costo-a.costo,cmen:(a,b)=>a.costo-b.costo,
     stock:(a,b)=>a.stock-b.stock,stockm:(a,b)=>b.stock-a.stock}[o]||nm;
-  const act=[m,fc,fs,fp,mn!=null,mx!=null,o!=='inv'].filter(Boolean).length;
+  const act=[m,fc,fs,fp,mn!=null,mx!=null,o!=='nom'].filter(Boolean).length;
   $('fcount').hidden=!act;$('fcount').textContent=act;
   $('fres').textContent=`${v.length} de ${items.length} productos`;
   return v.sort(s);
@@ -1043,7 +1043,7 @@ $('grid').addEventListener('change',e=>{const sl=e.target.closest('[data-mg]');i
 $('grid').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.e){const id=e.target.closest('.item,.lrow').dataset.id;openDlg(items.find(x=>x.id===id))}});
 ['q','fm','fcat','ord','fst','fpr','pmin','pmax'].forEach(k=>$(k).addEventListener('input',renderInv));
 $('fbtn').onclick=()=>{const o=$('fpanel').hidden;$('fpanel').hidden=!o;$('fbtn').setAttribute('aria-expanded',o)};
-$('fclear').onclick=()=>{$('ord').value='inv';for(const k of['fm','fcat','fst','fpr','pmin','pmax'])$(k).value='';renderInv()};
+$('fclear').onclick=()=>{$('ord').value='nom';for(const k of['fm','fcat','fst','fpr','pmin','pmax'])$(k).value='';renderInv()};
 let vista='tarjetas';try{vista=localStorage.getItem('prisma-vista')==='lista'?'lista':'tarjetas'}catch(e){}
 document.querySelector('[data-vista]').parentNode.addEventListener('click',e=>{const b=e.target.closest('[data-vista]');if(!b)return;vista=b.dataset.vista;try{localStorage.setItem('prisma-vista',vista)}catch(x){}renderInv()});
 
