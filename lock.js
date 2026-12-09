@@ -26,6 +26,8 @@
 #lock .dots{display:flex;justify-content:center;gap:14px;min-height:22px}
 #lock .dots i{width:16px;height:16px;border-radius:50%;border:2px solid #9b56e7}#lock .dots i.on{background:#9b56e7}
 #lock .dots.mal{animation:sacude .35s}@keyframes sacude{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#lock .lpin{width:100%;height:56px;border-radius:16px;border:2px solid #e6d9fb;background:#f7f1ff;color:#2a1545;font:inherit;font-size:24px;letter-spacing:8px;text-align:center}
+#lock .lpin::placeholder{font-size:16px;letter-spacing:0;color:#8a7aa3}#lock .lpin:focus{outline:3px solid #9b56e7;outline-offset:1px}
 #lock .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 #lock .pad button{height:64px;border-radius:20px;border:0;background:#f3ebff;color:#2a1545;font:inherit;font-size:28px;font-weight:600;cursor:pointer}
 #lock .pad button:active{background:#e2d2fb}#lock .pad .x{font-size:16px;background:none}
@@ -43,21 +45,15 @@
     d.innerHTML = `<div class="lc"><img src="icons/logo-512.png" alt="">
       <h2 id="lhola">Hola</h2><p>Escribe tu PIN para entrar</p>
       <div class="dots" id="ldots" aria-live="polite"></div><div class="err" id="lerr" role="alert"></div>
-      <div class="pad" id="lpad">${[1,2,3,4,5,6,7,8,9].map(n => `<button type="button" data-n="${n}">${n}</button>`).join('')}
-        <button type="button" class="x" data-x="borrar" aria-label="Borrar">Borrar</button><button type="button" data-n="0">0</button><span></span></div>
+      <form id="lform" style="width:100%"><input id="lpin" class="lpin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="6" aria-label="PIN" placeholder="Toca aquí para escribir tu PIN"></form>
       <button type="button" class="bio" id="lbio" hidden>Entrar con Face ID o huella</button>
       <button type="button" class="lk" id="lolv">Olvidé mi PIN</button></div>`;
     document.body.append(d);
-    $('lpad').addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.x) pin = pin.slice(0, -1); else if (pin.length < cfg.n) pin += b.dataset.n;
+    $('lpin').addEventListener('input', () => {
+      const i = $('lpin'); i.value = i.value.replace(/\D/g, '').slice(0, cfg.n); pin = i.value;
       puntos(); if (pin.length === cfg.n) probar();
     });
-    addEventListener('keydown', e => {
-      if (!abierto) return;
-      if (/^[0-9]$/.test(e.key) && pin.length < cfg.n) { pin += e.key; puntos(); if (pin.length === cfg.n) probar(); }
-      else if (e.key === 'Backspace') { pin = pin.slice(0, -1); puntos(); }
-    });
+    $('lform').addEventListener('submit', e => { e.preventDefault(); if (pin.length === cfg.n) probar(); });
     $('lbio').onclick = bio;
     $('lolv').onclick = () => {
       $('lerr').textContent = 'Para crear un PIN nuevo tienes que volver a entrar con tu correo y clave.';
@@ -69,7 +65,7 @@
   async function probar() {
     const ok = (await hash(pin, cfg.s)) === cfg.h;
     if (ok) return abrir();
-    intentos++; pin = ''; puntos();
+    intentos++; pin = ''; $('lpin').value = ''; puntos();
     const d = $('ldots'); d.classList.remove('mal'); void d.offsetWidth; d.classList.add('mal');
     if (intentos >= 5) { $('lerr').textContent = 'Demasiados intentos. Vuelve a entrar con tu correo y clave.'; setTimeout(() => { guardar(null); window.prismaSalir ? window.prismaSalir() : location.reload(); }, 1800); return; }
     $('lerr').textContent = `PIN incorrecto. Te quedan ${5 - intentos} intentos.`;
@@ -81,10 +77,10 @@
       abrir();
     } catch (e) { $('lerr').textContent = 'No se pudo usar Face ID o huella. Escribe tu PIN.'; }
   }
-  function abrir() { abierto = false; intentos = 0; pin = ''; $('lock').hidden = true; document.documentElement.classList.remove('locked'); }
+  function abrir() { abierto = false; intentos = 0; pin = ''; $('lpin').value = ''; $('lpin').blur(); $('lock').hidden = true; document.documentElement.classList.remove('locked'); }
   function cerrar() {
     if (!cfg || !cfg.h || (cfg.e && email && cfg.e !== email)) return;
-    const d = pantalla(); abierto = true; pin = ''; puntos(); $('lerr').textContent = '';
+    const d = pantalla(); abierto = true; pin = ''; $('lpin').value = ''; puntos(); $('lerr').textContent = '';
     $('lhola').textContent = 'Hola' + (email ? ', ' + email.split('@')[0] : '');
     document.documentElement.classList.add('locked'); d.hidden = false;
     $('lbio').hidden = !cfg.bio;

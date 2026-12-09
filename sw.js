@@ -1,5 +1,5 @@
 /* Guarda la app en el teléfono para que abra sin internet. Los datos los guarda Firebase. */
-const V = 'prisma-v7';
+const V = 'prisma-v8';
 const BASE = ['./', 'index.html', 'app.js', 'lock.js', 'config.js', 'manifest.webmanifest', 'logo.png', 'icons/logo-512.png',
   'icons/icon-192.png', 'vendor/firebase-app-compat.js', 'vendor/firebase-auth-compat.js', 'vendor/firebase-firestore-compat.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });

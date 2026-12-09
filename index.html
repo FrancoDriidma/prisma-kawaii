@@ -46,7 +46,7 @@ h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0;font-weight:800}
 .gear i{position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--head)}
 .savebar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;background:var(--card);border-radius:var(--r) var(--r) 0 0;padding:12px 16px;box-shadow:0 -6px 20px rgba(0,0,0,.12);margin-top:-40px}
 body:has(#v-ajustes:not([hidden])) .toast{bottom:90px}
-.savebar span{margin-right:auto;font-weight:600}.btn:disabled{opacity:.45;cursor:default}
+.savebar span{margin-right:auto;font-weight:600}.savebar[hidden]{display:none}#v-ajustes{padding-bottom:120px}.btn:disabled{opacity:.45;cursor:default}
 .gear+.gear{margin-left:-6px}
 .badge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--warn);color:#fff;font-size:12px;display:grid;place-items:center;font-weight:700;box-shadow:0 0 0 2px var(--head)}
 button.gear{border:0;cursor:pointer}.badge[hidden],#gdot[hidden]{display:none}
@@ -337,7 +337,7 @@ header{border-top:env(safe-area-inset-top,0px) solid var(--head)}
    <div class="box" style="margin-bottom:60px"><p class="note" style="margin:0">Sube un Excel con el mismo formato del archivo "Inversión Prisma": columnas PRODUCTO, C. UNITARIO y CANTIDAD. El nombre de cada hoja se usa como "Compra / mes". Antes de agregar verás la lista para revisarla.</p>
    <div class="pacts"><label class="btn main" style="display:flex;align-items:center;justify-content:center">Elegir archivo Excel<input type="file" id="impfile" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="position:absolute;width:1px;height:1px;opacity:0"></label>
    <button type="button" class="btn" id="impplant">Descargar plantilla</button></div><p class="note" id="impst" style="margin:0" role="status"></p></div></details>
-  <div class="savebar"><span id="sstate">Sin cambios</span><button class="btn" id="discard" disabled>Descartar</button><button class="btn main" id="savecfg" disabled>Guardar</button></div>
+  <div class="savebar" hidden><span id="sstate">Sin cambios</span><button class="btn" id="discard" disabled>Descartar</button><button class="btn main" id="savecfg" disabled>Guardar</button></div>
  </section>
  <section class="view" id="v-inversion" hidden>
   <section class="kpis" id="kpis" style="margin-top:14px"></section>
@@ -1203,7 +1203,7 @@ function cfgForm(){
   for(const e of $('set').querySelectorAll('[data-k]')){const k=e.dataset.k;if(e.type==='checkbox')e.checked=cfg[k]!==false;else if(e.type==='number')e.value=cfg[k]??'';else e.value=cfg[k]||(k==='font'?'Fredoka':k==='tfont'?'Pacifico':k==='modo'?'auto':k==='bar'?'degradado':'')}
 }
 function cfgState(){const ch=JSON.stringify(cfg)!==JSON.stringify(cfgSaved);cfgDirty=ch;
-  $('savecfg').disabled=$('discard').disabled=!ch;$('gdot').hidden=!ch;$('sstate').textContent=ch?'Tienes cambios sin guardar':'Todo guardado ✓'}
+  $('savecfg').disabled=$('discard').disabled=!ch;$('gdot').hidden=!ch;$('sstate').textContent=ch?'Tienes cambios sin guardar':'Todo guardado ✓';document.querySelector('.savebar').hidden=!ch}
 function cfgChanged(){applyCfg();render();cfgState()}
 async function saveCfg(){const d=copy(cfg);cfgSaved=copy(d);cfgState();
   if(!cfgRef){try{localStorage.setItem('prisma-cfg',JSON.stringify(d))}catch(e){}toast('Diseño guardado',null);return}
