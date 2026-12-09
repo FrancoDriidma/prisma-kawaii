@@ -245,8 +245,15 @@ tr.sel td{background:var(--pinks)}tbody tr{cursor:pointer}
 .pick.on{border-color:var(--lila);background:color-mix(in srgb,var(--lila) 14%,var(--bg))}
 .pick.out{opacity:.5}
 .pick i{position:absolute;top:-6px;right:-6px;background:var(--lila);color:#fff;font-style:normal;border-radius:99px;min-width:24px;height:24px;display:grid;place-items:center;font-size:13px}
-.cart{display:flex;flex-wrap:wrap;gap:6px}
-.cart button{border:0;border-radius:99px;background:var(--pinks);padding:6px 12px;min-height:36px;cursor:pointer;font-size:14px}
+.spick{display:grid;gap:10px}
+.spick select{width:100%;font-weight:600}
+.cart{display:grid;gap:6px}
+.cart:empty{display:none}
+.crow{display:flex;align-items:center;gap:8px;border-radius:14px;background:var(--pinks);padding:6px 8px 6px 12px}
+.crow span{flex:1;font-weight:700;font-size:15px;line-height:1.2}
+.crow small{display:block;font-weight:500;color:var(--mut)}
+.crow button{border:0;border-radius:99px;background:var(--bg);color:var(--ink);width:40px;height:40px;font-size:20px;font-weight:700;cursor:pointer;flex:none}
+.crow b{min-width:22px;text-align:center;font-size:17px}
 .paygo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .paygo button{height:56px;border:0;border-radius:16px;font-weight:800;font-size:15px;cursor:pointer;color:#3a2440}
 .paygo [data-m=efectivo]{background:var(--ef)}.paygo [data-m=transferencia]{background:var(--tr)}.paygo [data-m=tarjeta]{background:var(--ta)}
@@ -462,8 +469,10 @@ header{border-top:env(safe-area-inset-top,0px) solid var(--head)}
 <dialog id="sdlg"><form id="sf">
   <h3 id="sft" data-t="qVend">¿Qué se vendió?</h3>
   <input id="sq" type="search" data-tp="buscar" placeholder="Buscar producto…" aria-label="Buscar producto" autocomplete="off">
-  <div class="chips" id="schips"></div>
-  <div class="picks" id="picks"></div>
+  <div class="spick">
+    <label>Categoría<select id="scat"></select></label>
+    <label>Producto<select id="sprod"></select></label>
+  </div>
   <div class="cart" id="cart"></div>
   <div style="font-size:14px;color:var(--mut)" id="payh">Toca el producto y luego cómo pagó:</div>
   <div class="paygo">
@@ -1052,18 +1061,19 @@ let cart={},sMet=null;
 let sCat='';
 function renderPicks(){const q=$('sq').value.trim().toLowerCase();
   const cats=[...new Set(items.map(i=>i.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));if(!cats.includes(sCat))sCat='';
-  $('schips').innerHTML=cats.length?['',...cats].map(c=>`<button type="button" data-sc="${esc(c)}"${c===sCat?' class="on"':''}>${c?esc(c):'Todos'}</button>`).join(''):'';
+  $('scat').innerHTML=['',...cats].map(c=>`<option value="${esc(c)}"${c===sCat?' selected':''}>${c?esc(c):'Todas las categorías'}</option>`).join('');
+  $('scat').closest('label').hidden=!cats.length;
   const l=[...items].filter(i=>(!q||i.nombre.toLowerCase().includes(q))&&(!sCat||i.cat===sCat)).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
-  $('picks').innerHTML=l.length?l.map(i=>`<button type="button" class="pick${cart[i.id]?' on':''}${i.stock<1?' out':''}" data-p="${esc(i.id)}">${fotos[i.id]?`<img class="pth" src="${fotos[i.id]}" alt="">`:''}${esc(i.nombre)}<small>${i.stock} en stock${i.precio!=null?' · '+clp(i.precio):''}</small>${cart[i.id]?`<i>${cart[i.id]}</i>`:''}</button>`).join('')
-    :'<div class="empty" style="padding:14px">No hay productos con ese nombre.</div>';
+  $('sprod').innerHTML=`<option value="">${l.length?'Elige el producto ('+l.length+')':'No hay productos con ese nombre'}</option>`+
+    l.map(i=>`<option value="${esc(i.id)}">${esc(i.nombre)} · ${i.stock<1?'sin stock':i.stock+' en stock'}${i.precio!=null?' · '+clp(i.precio):''}</option>`).join('');
   const ks=Object.keys(cart);
-  $('cart').innerHTML=ks.map(k=>{const i=items.find(x=>x.id===k);return`<button type="button" data-c="${esc(k)}" aria-label="Quitar uno">${cart[k]}× ${esc(i?i.nombre:'Producto')} ✕</button>`}).join('');
-  $('payh').textContent=ks.length?(sEdit?'Toca el método de pago para guardar:':'Ahora toca cómo pagó y queda registrada:'):'Toca el producto que se vendió:';
+  $('cart').innerHTML=ks.map(k=>{const i=items.find(x=>x.id===k);return`<div class="crow"><span>${esc(i?i.nombre:'Producto')}${i&&i.precio!=null?`<small>${clp(i.precio)} c/u</small>`:''}</span><button type="button" data-c="${esc(k)}" data-n="-1" aria-label="Quitar uno">−</button><b>${cart[k]}</b><button type="button" data-c="${esc(k)}" data-n="1" aria-label="Agregar uno">+</button></div>`}).join('');
+  $('payh').textContent=ks.length?(sEdit?'Toca el método de pago para guardar:':'Ahora toca cómo pagó y queda registrada:'):'Elige el producto que se vendió:';
   document.querySelectorAll('.paygo button').forEach(b=>b.classList.toggle('cur',b.dataset.m===sMet));}
-$('picks').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;cart[b.dataset.p]=(cart[b.dataset.p]||0)+1;$('serr').textContent='';renderPicks()});
-$('cart').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const k=b.dataset.c;if(--cart[k]<1)delete cart[k];renderPicks()});
+$('sprod').addEventListener('change',e=>{const id=e.target.value;if(!id)return;cart[id]=(cart[id]||0)+1;$('serr').textContent='';renderPicks()});
+$('cart').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const k=b.dataset.c;cart[k]=(cart[k]||0)+Number(b.dataset.n);if(cart[k]<1)delete cart[k];renderPicks()});
 $('sq').addEventListener('input',renderPicks);
-$('schips').addEventListener('click',e=>{const b=e.target.closest('[data-sc]');if(b){sCat=b.dataset.sc;renderPicks()}});
+$('scat').addEventListener('change',e=>{sCat=e.target.value;renderPicks()});
 function openSale(v){sEdit=v||null;cart={};sMet=v?v.metodo:null;$('sq').value='';$('serr').textContent='';
   if(v)for(const x of v.items)cart[x.pid]=(cart[x.pid]||0)+x.cant;
   $('sft').textContent=v?'Venta de las '+v.hora:T('qVend');
@@ -1074,7 +1084,7 @@ $('vender').onclick=()=>openSale();
 $('sf').addEventListener('submit',e=>e.preventDefault());
 $('scancel').onclick=()=>$('sdlg').close();
 document.querySelector('#sdlg .paygo').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;
-  const ks=Object.keys(cart);if(!ks.length){$('serr').textContent='Primero toca el producto que se vendió.';return}
+  const ks=Object.keys(cart);if(!ks.length){$('serr').textContent='Primero elige el producto que se vendió.';return}
   const old=sEdit,keep=old&&Object.fromEntries(old.items.map(x=>[x.pid,x.precio]));
   const ls=ks.map(k=>{const i=items.find(p=>p.id===k);return{pid:k,nombre:i?i.nombre:'',cant:cart[k],precio:keep&&keep[k]!=null?keep[k]:(i&&i.precio!=null?i.precio:null),costo:i?i.costo:0}});
   if(old)moveStock(old.items,1,'anula');
