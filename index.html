@@ -46,7 +46,12 @@ h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0;font-weight:800}
 .gear i{position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--head)}
 .savebar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;background:var(--card);border-radius:var(--r) var(--r) 0 0;padding:12px 16px;box-shadow:0 -6px 20px rgba(0,0,0,.12);margin-top:-40px}
 body:has(#v-ajustes:not([hidden])) .toast{bottom:90px}
-.savebar span{margin-right:auto;font-weight:600}.savebar[hidden]{display:none}#v-ajustes{padding-bottom:120px}.btn:disabled{opacity:.45;cursor:default}
+.savebar span{margin-right:auto;font-weight:600}.savebar[hidden]{display:none}
+.set{align-items:start}details.cbox{display:block}details.cbox[open]>*:not(summary){margin-top:10px}
+.cbox>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:36px}
+.cbox>summary::-webkit-details-marker{display:none}
+.cbox>summary::after{content:"";flex:none;width:9px;height:9px;border-right:3px solid var(--lila);border-bottom:3px solid var(--lila);transform:rotate(45deg);margin-right:6px}
+.cbox[open]>summary::after{transform:rotate(-135deg)}#v-ajustes{padding-bottom:120px}.btn:disabled{opacity:.45;cursor:default}
 .gear+.gear{margin-left:-6px}
 .badge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--warn);color:#fff;font-size:12px;display:grid;place-items:center;font-weight:700;box-shadow:0 0 0 2px var(--head)}
 button.gear{border:0;cursor:pointer}.badge[hidden],#gdot[hidden]{display:none}
@@ -1164,6 +1169,7 @@ function applyCfg(){
   $('logo').style.display=cfg.ver.mascota===false?'none':'';
   document.title=T('titulo')+' · Inventario';
 }
+const setOpen=new Set();
 function cfgForm(){
   const v=(k,d)=>esc(cfg.t[k]||d);
   const presets=Object.entries(PRESETS).map(([n,p])=>`<button type="button" data-pre="${esc(n)}"><i><b style="background:${p.head||'#7b2fd0'}"></b><b style="background:${p.btn||'#c13aa8'}"></b><b style="background:${p.mint||'#8eeacf'}"></b></i>${esc(n)}</button>`).join('');
@@ -1200,6 +1206,9 @@ function cfgForm(){
     <label>Mostrar el medidor de alertas <input type="checkbox" data-vk="alertas"${cfg.ver.alertas===false?'':' checked'}></label></div>
   <div class="box"><h3>Títulos y nombres</h3>${TXT.slice(8,16).map(([k,n])=>`<label class="full">${n}<input type="text" data-tk="${k}" maxlength="40" value="${v(k,DEF[k])}"></label>`).join('')}</div>
   <div class="box"><h3>Textos pequeños</h3>${TXT.slice(16).map(([k,n])=>`<label class="full">${n}<input type="text" data-tk="${k}" maxlength="40" value="${v(k,DEF[k])}"></label>`).join('')}</div>`;
+  for(const b of [...$('set').children]){const h=b.querySelector(':scope>h3');if(!h)continue;const t=h.textContent,d=document.createElement('details');
+    d.className='box cbox';d.open=setOpen.has(t);d.addEventListener('toggle',()=>{d.open?setOpen.add(t):setOpen.delete(t)});
+    const sm=document.createElement('summary');sm.append(h);d.append(sm);while(b.firstChild)d.append(b.firstChild);b.replaceWith(d)}
   for(const e of $('set').querySelectorAll('[data-k]')){const k=e.dataset.k;if(e.type==='checkbox')e.checked=cfg[k]!==false;else if(e.type==='number')e.value=cfg[k]??'';else e.value=cfg[k]||(k==='font'?'Fredoka':k==='tfont'?'Pacifico':k==='modo'?'auto':k==='bar'?'degradado':'')}
 }
 function cfgState(){const ch=JSON.stringify(cfg)!==JSON.stringify(cfgSaved);cfgDirty=ch;

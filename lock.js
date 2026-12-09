@@ -5,7 +5,7 @@
   const KEY = 'prisma-lock', $ = id => document.getElementById(id);
   const leer = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } };
   const guardar = c => { try { c ? localStorage.setItem(KEY, JSON.stringify(c)) : localStorage.removeItem(KEY); } catch (e) {} };
-  let cfg = leer(), email = '', fuera = 0, abierto = false, intentos = 0, pin = '';
+  let intentoBio = 0, cfg = leer(), email = '', fuera = 0, abierto = false, intentos = 0, pin = '';
 
   const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
   const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -43,10 +43,11 @@
     const d = document.createElement('div'); d.id = 'lock'; d.hidden = true;
     d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'App bloqueada');
     d.innerHTML = `<div class="lc"><img src="icons/logo-512.png" alt="">
-      <h2 id="lhola">Hola</h2><p>Escribe tu PIN para entrar</p>
+      <h2 id="lhola">Hola</h2><p id="lsub">Escribe tu PIN para entrar</p>
       <div class="dots" id="ldots" aria-live="polite"></div><div class="err" id="lerr" role="alert"></div>
-      <form id="lform" style="width:100%"><input id="lpin" class="lpin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="6" aria-label="PIN" placeholder="Toca aquí para escribir tu PIN"></form>
       <button type="button" class="bio" id="lbio" hidden>Entrar con Face ID o huella</button>
+      <p id="lo" hidden>o escribe tu PIN</p>
+      <form id="lform" style="width:100%"><input id="lpin" class="lpin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="6" aria-label="PIN" placeholder="Toca aquí para escribir tu PIN"></form>
       <button type="button" class="lk" id="lolv">Olvidé mi PIN</button></div>`;
     document.body.append(d);
     $('lpin').addEventListener('input', () => {
@@ -75,17 +76,18 @@
     try {
       await navigator.credentials.get({ publicKey: { challenge: azar(32), allowCredentials: [{ type: 'public-key', id: unb64(cfg.bio), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } });
       abrir();
-    } catch (e) { $('lerr').textContent = 'No se pudo usar Face ID o huella. Escribe tu PIN.'; }
+    } catch (e) { $('lerr').textContent = e && e.name === 'NotAllowedError' && !intentoBio++ ? '' : 'No se pudo usar Face ID o huella. Toca el botón para intentar de nuevo o escribe tu PIN.'; }
   }
   function abrir() { abierto = false; intentos = 0; pin = ''; $('lpin').value = ''; $('lpin').blur(); $('lock').hidden = true; document.documentElement.classList.remove('locked'); }
   function cerrar() {
     if (!cfg || !cfg.h || (cfg.e && email && cfg.e !== email)) return;
-    const d = pantalla(); abierto = true; pin = ''; $('lpin').value = ''; puntos(); $('lerr').textContent = '';
+    const d = pantalla(); abierto = true; intentoBio = 0; pin = ''; $('lpin').value = ''; puntos(); $('lerr').textContent = '';
     $('lhola').textContent = 'Hola' + (email ? ', ' + email.split('@')[0] : '');
     document.documentElement.classList.add('locked'); d.hidden = false;
-    $('lbio').hidden = !cfg.bio;
-    // En Android y PC se pide la huella al tiro; en iPhone hay que tocar el botón.
-    if (cfg.bio && !/iPhone|iPad|Macintosh/.test(navigator.userAgent)) setTimeout(bio, 300);
+    $('lbio').hidden = $('lo').hidden = !cfg.bio;
+    $('lsub').textContent = cfg.bio ? 'Usa Face ID o tu huella para entrar' : 'Escribe tu PIN para entrar';
+    // Primero Face ID o huella; si falla o se cancela, queda el PIN.
+    if (cfg.bio) setTimeout(bio, 350);
   }
 
   /* Al volver a la app después de un rato, se bloquea de nuevo. */

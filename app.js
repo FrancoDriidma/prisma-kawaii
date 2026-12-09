@@ -169,15 +169,18 @@
     cd.innerHTML = `<form style="display:grid;gap:12px"><h3 style="margin:0">¿Borrar todo?</h3>
       <p style="margin:0">Se borran <b>todos</b> los productos, ventas, gastos, cierres, pedidos, fotos y movimientos, para todos los que usan la app. <b>No se puede deshacer.</b></p>
       <p class="note" style="margin:0">Si quieres guardar una copia, primero toca "Descargar respaldo".</p>
-      <label>Escribe BORRAR para confirmar<input id="cerotxt" autocomplete="off" autocapitalize="characters" style="height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:17px"></label>
-      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn" id="cerono">Cancelar</button><button type="submit" class="btn del" id="cerosi" disabled>Borrar todo</button></div></form>`;
+      <label>Escribe la clave de tu cuenta para confirmar<input id="cerotxt" type="password" autocomplete="current-password" style="height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:17px"></label>
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn" id="cerono">Cancelar</button><button type="submit" class="btn del" id="cerosi" disabled>Borrar todo</button></div><p class="note" id="ceroerr" style="margin:0;color:var(--warn)" role="alert"></p></form>`;
     document.body.append(cd);
-    $('cerotxt').oninput = () => { $('cerosi').disabled = $('cerotxt').value.trim().toUpperCase() !== 'BORRAR'; };
+    $('cerotxt').oninput = () => { $('cerosi').disabled = !$('cerotxt').value; $('ceroerr').textContent = ''; };
     $('cerono').onclick = () => cd.close();
-    $('ccero').onclick = () => { $('cerotxt').value = ''; $('cerosi').disabled = true; cd.showModal(); };
+    $('ccero').onclick = () => { $('cerotxt').value = ''; $('ceroerr').textContent = ''; $('cerosi').disabled = true; cd.showModal(); };
     cd.querySelector('form').addEventListener('submit', async e => {
-      e.preventDefault(); if ($('cerotxt').value.trim().toUpperCase() !== 'BORRAR') return;
-      $('cerosi').disabled = true; $('cerosi').textContent = 'Borrando…';
+      e.preventDefault(); const pw = $('cerotxt').value; if (!pw) return;
+      $('cerosi').disabled = true; $('cerosi').textContent = 'Revisando…';
+      try { const u = auth.currentUser; await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pw)); }
+      catch (x) { $('ceroerr').textContent = /network/.test(x && x.code || '') ? 'Necesitas internet para borrar.' : 'Clave incorrecta. No se borró nada.'; $('cerosi').textContent = 'Borrar todo'; $('cerosi').disabled = false; $('cerotxt').value = ''; return; }
+      $('cerosi').textContent = 'Borrando…';
       try {
         let n = 0;
         for (const c of ['productos', 'ventas', 'gastos', 'cierres', 'movs', 'pedidos', 'fotos']) {
