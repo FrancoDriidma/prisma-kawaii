@@ -89,11 +89,12 @@
     $('gout').onclick = () => auth.signOut().then(() => location.reload());
     let resuelto = false;
     auth.onAuthStateChanged(async u => {
-      if (!u) { if (resuelto) location.reload(); g.hidden = false; $('gin').disabled = false; $('gin').textContent = 'Entrar'; return; }
+      if (!u) { window.prismaLock && window.prismaLock.off(); if (resuelto) location.reload(); g.hidden = false; $('gin').disabled = false; $('gin').textContent = 'Entrar'; return; }
       try {
         // Comprueba el permiso; sin internet usa lo guardado en el teléfono.
         await fdb.doc('ajustes/tema').get().catch(e => { if (e && e.code === 'permission-denied') throw e; });
         g.hidden = true; resuelto = true; window.prismaUsuario = u.email || '';
+        window.prismaLock && window.prismaLock.start(u);
         listo(fdb); cuenta(); usuario(u);
       } catch (x) {
         g.hidden = false; $('gmsg').textContent = u.email || ''; $('gerr2').textContent = textoError(x);
@@ -108,6 +109,7 @@
 
   /* ---------- usuario junto al logo y cerrar sesión ---------- */
   const salir = () => auth.signOut().then(() => location.reload());
+  window.prismaSalir = salir;
   function usuario(u) {
     const mail = u.email || '', nom = mail.split('@')[0] || 'Usuario';
     const st = document.createElement('style');
@@ -151,6 +153,7 @@
         <p class="note" id="cst" style="margin:0" role="status">El respaldo es un archivo con todos tus datos. "Cargar respaldo" sirve para pasar los datos de la app anterior.</p></div>`;
     const ref = $('impbox'); ref ? ref.after(d) : v.append(d);
     $('cmail').textContent = window.prismaUsuario || '';
+    if (window.prismaLock) window.prismaLock.caja(d);
     $('csalir').onclick = salir;
     $('cresp').onclick = async () => {
       $('cst').textContent = 'Preparando el respaldo…';
